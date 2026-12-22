@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>德爾菲法｜互動式教學簡報</title>
+<style>
+:root{--navy:#14283f;--blue:#286090;--teal:#2c8c87;--gold:#e7b75b;--ink:#243447;--muted:#637386;--paper:#f5f7fa;--line:#dce4ec}
+*{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:#101b29;color:var(--ink)}
+.deck{height:100%;display:flex;align-items:center;justify-content:center;padding:22px}
+.slide{display:none;position:relative;width:min(1200px,96vw);height:min(675px,88vh);background:var(--paper);border-radius:18px;overflow:hidden;padding:58px 76px 72px;box-shadow:0 22px 70px #0007}
+.slide.active{display:flex;flex-direction:column}
+.slide:before{content:"";position:absolute;left:0;top:0;width:12px;height:100%;background:linear-gradient(var(--teal),var(--blue))}
+.kicker{font-size:15px;letter-spacing:2px;color:var(--teal);font-weight:800;text-transform:uppercase;margin-bottom:14px}
+h1{font-size:clamp(36px,5vw,64px);line-height:1.16;color:var(--navy);margin:0 0 22px}
+h2{font-size:clamp(29px,3.3vw,43px);line-height:1.2;color:var(--navy);margin:0 0 28px}
+h3{font-size:21px;color:var(--navy);margin:0 0 10px}
+p{font-size:20px;line-height:1.65;margin:0 0 14px}
+.lead{font-size:25px;color:#506477;max-width:850px}
+.small{font-size:15px;color:var(--muted);line-height:1.5}
+.footer{position:absolute;bottom:24px;left:76px;right:76px;display:flex;justify-content:space-between;color:#8492a1;font-size:13px}
+.pill{display:inline-block;background:#e4f1ef;color:#216c68;padding:8px 14px;border-radius:99px;font-size:15px;font-weight:700;margin:5px 6px 5px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:22px 24px;box-shadow:0 5px 15px #20364d0a}
+.card p{font-size:17px;margin:0;line-height:1.55}
+.num{font-size:34px;font-weight:850;color:var(--teal);margin-bottom:8px}
+.flow{display:flex;align-items:stretch;gap:10px;margin:20px 0}
+.step{flex:1;background:white;border:1px solid var(--line);border-radius:12px;padding:17px 12px;text-align:center}
+.step b{display:block;color:var(--navy);font-size:17px;margin-bottom:8px}
+.step span{font-size:14px;color:var(--muted);line-height:1.45}
+.arrow{align-self:center;color:var(--teal);font-size:25px;font-weight:bold}
+.callout{background:#eaf2f8;border-left:5px solid var(--blue);padding:17px 22px;border-radius:8px;font-size:18px;line-height:1.55;margin-top:14px}
+.highlight{color:var(--teal);font-weight:800}
+table{border-collapse:collapse;width:100%;background:white;border-radius:12px;overflow:hidden;font-size:16px}
+th{background:var(--navy);color:white;text-align:left;padding:13px}
+td{padding:12px 13px;border-bottom:1px solid var(--line);line-height:1.45}
+tr:last-child td{border-bottom:0}
+.quote{font-size:23px;line-height:1.55;color:#344b61;background:white;border-radius:14px;padding:25px 28px;border:1px solid var(--line)}
+.barwrap{display:grid;grid-template-columns:180px 1fr 55px;gap:12px;align-items:center;margin:15px 0;font-size:16px}
+.bar{height:18px;background:#e4eaf0;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#65b6ad);border-radius:99px}
+.controls{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#17283b;color:white;padding:9px 14px;border-radius:99px;box-shadow:0 6px 22px #0006;z-index:5}
+button{border:0;border-radius:99px;background:#2e8e88;color:white;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer}
+button.secondary{background:#34495e}button:disabled{opacity:.35;cursor:not-allowed}
+#count{font-size:14px;min-width:54px;text-align:center}
+.progress{position:fixed;top:0;left:0;height:5px;background:var(--teal);width:0;z-index:10;transition:width .2s}
+@media(max-width:760px){.deck{padding:8px}.slide{width:100%;height:calc(100vh - 86px);padding:35px 25px 60px;border-radius:12px;overflow:auto}.slide:before{width:6px}.footer{left:25px;right:25px;bottom:17px}.grid{grid-template-columns:1fr;gap:10px}.card{padding:15px}.card p{font-size:15px}p{font-size:17px}h2{margin-bottom:17px}.flow{flex-wrap:wrap}.step{min-width:28%}.arrow{display:none}.barwrap{grid-template-columns:105px 1fr 40px;font-size:13px}.quote{font-size:18px}}
+@media print{body{background:white}.deck{display:block;padding:0}.slide{display:flex!important;width:100%;height:100vh;border-radius:0;box-shadow:none;page-break-after:always}.controls,.progress{display:none}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck">
+<section class="slide active">
+<div class="kicker">Research Methods｜研究方法</div>
+<h1>德爾菲法<br><span style="color:var(--teal)">Delphi Method</span></h1>
+<p class="lead">透過多輪匿名專家意見蒐集與回饋，逐步整理出較穩定的群體判斷。</p>
+<div style="margin-top:30px"><span class="pill">專家判斷</span><span class="pill">匿名回饋</span><span class="pill">多輪問卷</span><span class="pill">逐步形成共識</span></div>
+<div class="footer"><span>教學簡報｜含情境案例與問卷演練</span><span>01</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">01｜先理解概念</div><h2>什麼是德爾菲法？</h2>
+<p>德爾菲法是一種<strong>結構化的專家意見蒐集方法</strong>。研究者邀請一群具相關經驗的專家，透過數輪問卷蒐集看法，並在每一輪後提供整理過的群體回饋，讓專家重新評估自己的答案。</p>
+<div class="grid" style="margin-top:18px">
+<div class="card"><div class="num">匿名</div><h3>降低人際影響</h3><p>專家通常不直接面對面討論，減少職位、名氣或個人魅力造成的壓力。</p></div>
+<div class="card"><div class="num">多輪</div><h3>允許修正判斷</h3><p>看到群體意見摘要後，專家可以維持原判斷，也可以調整答案。</p></div>
+</div>
+<div class="callout"><strong>一句話記住：</strong>不是一次投票決定答案，而是讓專家在有資訊回饋的情況下，反覆思考並逐步收斂。</div>
+<div class="footer"><span>德爾菲法｜概念</span><span>02</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">02｜方法特色</div><h2>德爾菲法的四個核心特色</h2>
+<div class="grid">
+<div class="card"><h3>① 專家參與</h3><p>參與者需具備與研究主題相關的知識、工作經驗或決策經驗。</p></div>
+<div class="card"><h3>② 匿名作答</h3><p>通常由研究者統一收集答案，專家不必公開表態或彼此辯論。</p></div>
+<div class="card"><h3>③ 統整回饋</h3><p>每輪結束後，研究者整理意見分布、理由與差異，再回饋給專家。</p></div>
+<div class="card"><h3>④ 重複評估</h3><p>進行兩輪或更多輪，直到達到預先設定的共識標準，或停止條件。</p></div>
+</div>
+<div class="footer"><span>德爾菲法｜方法特色</span><span>03</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">03｜適用時機</div><h2>什麼情況適合使用？</h2>
+<div class="grid">
+<div class="card"><h3>未來趨勢難以預測</h3><p>例如：未來五年哪些技能會成為企業的重要需求？</p></div>
+<div class="card"><h3>缺乏完整客觀資料</h3><p>例如：新興技術尚未普及，歷史數據不足以建立可靠模型。</p></div>
+<div class="card"><h3>需要整合不同領域觀點</h3><p>例如：教育、產業、政府專家共同評估人才政策。</p></div>
+<div class="card"><h3>議題複雜且沒有單一標準答案</h3><p>例如：評估智慧城市未來發展的優先項目。</p></div>
+</div>
+<div class="callout">不太適合：答案已經有明確客觀數據、只需要一般民眾偏好調查，或研究者其實只想證明自己原本的看法。</div>
+<div class="footer"><span>德爾菲法｜適用情境</span><span>04</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">04｜完整流程</div><h2>德爾菲法怎麼進行？</h2>
+<div class="flow">
+<div class="step"><b>1. 確定問題</b><span>界定研究範圍與要判斷的事項</span></div><div class="arrow">→</div>
+<div class="step"><b>2. 遴選專家</b><span>設定資格與邀請人數</span></div><div class="arrow">→</div>
+<div class="step"><b>3. 第一輪問卷</b><span>蒐集初步看法與理由</span></div>
+</div>
+<div class="flow">
+<div class="step"><b>4. 整理回饋</b><span>統計答案、歸納理由與分歧</span></div><div class="arrow">→</div>
+<div class="step"><b>5. 第二輪問卷</b><span>提供摘要，請專家重新評估</span></div><div class="arrow">→</div>
+<div class="step"><b>6. 判斷是否停止</b><span>達共識或達到輪次上限</span></div>
+</div>
+<p class="small">若尚未達到停止條件，可再進行第三輪、第四輪。實際輪數依研究問題與設計決定。</p>
+<div class="footer"><span>德爾菲法｜研究流程</span><span>05</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">05｜情境案例</div><h2>案例：預測未來五年電動車產業的人才需求</h2>
+<p>某研究團隊想了解：台灣電動車產業在未來五年，最需要哪些人才能力？目前產業變化快速，沒有足夠資料能直接判定答案。</p>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h3>研究問題</h3><p>未來五年，電動車產業最重要的三項人才能力是什麼？</p></div>
+<div class="card"><h3>專家組成（示例）</h3><p>車廠人資、電池工程師、車用電子主管、大學教授、產業顧問等共 15 位。</p></div>
+<div class="card"><h3>研究方式</h3><p>以匿名線上問卷進行兩至三輪調查，每輪提供統整結果。</p></div>
+<div class="card"><h3>可能產出</h3><p>整理出具較高共識的人才能力項目，供課程規劃或人才培訓參考。</p></div>
+</div>
+<div class="callout"><strong>提醒：</strong>以上人數與結果是教學用假設，不是真實產業調查結果。</div>
+<div class="footer"><span>德爾菲法｜案例設定</span><span>06</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">06｜第一輪問卷</div><h2>第一輪：先廣泛蒐集意見</h2>
+<p>研究者先不提供既定答案，讓專家自由提出看法，再將相近答案合併分類。</p>
+<div class="quote">「請問您認為，未來五年台灣電動車產業最需要哪些人才能力？請列出三至五項，並簡述原因。」</div>
+<table style="margin-top:20px">
+<thead><tr><th>專家（代號）</th><th>提出的能力（示例）</th></tr></thead>
+<tbody>
+<tr><td>專家 A</td><td>電池管理、資料分析、跨部門溝通</td></tr>
+<tr><td>專家 B</td><td>車用軟體、資安、系統整合</td></tr>
+<tr><td>專家 C</td><td>電池安全、充電系統、問題解決</td></tr>
+<tr><td>專家 D</td><td>資料分析、軟硬體整合、專案管理</td></tr>
+</tbody>
+</table>
+<div class="footer"><span>德爾菲法｜第一輪</span><span>07</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">07｜整理第一輪</div><h2>研究者如何整理答案？</h2>
+<p>研究者把意思相近的回答歸類，形成第二輪可以評分的項目。分類時要保留原意，並記錄合併規則。</p>
+<table>
+<thead><tr><th>第一輪原始回答</th><th>整理後項目</th><th>分類說明</th></tr></thead>
+<tbody>
+<tr><td>電池安全、電池管理</td><td><strong>電池系統與安全</strong></td><td>電池管理、風險與安全能力</td></tr>
+<tr><td>車用軟體、資料分析</td><td><strong>軟體與資料能力</strong></td><td>軟體開發、資料判讀與應用</td></tr>
+<tr><td>系統整合、軟硬體整合</td><td><strong>跨系統整合</strong></td><td>整合不同模組與技術</td></tr>
+<tr><td>溝通、專案管理</td><td><strong>協作與專案能力</strong></td><td>跨部門合作及專案推進</td></tr>
+</tbody>
+</table>
+<div class="callout">第一輪的重點是「找出值得評估的項目」，不是急著選出冠軍。</div>
+<div class="footer"><span>德爾菲法｜意見歸納</span><span>08</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">08｜第二輪問卷</div><h2>第二輪：請專家重新評估重要性</h2>
+<p>研究者將第一輪歸納出的項目交給專家，請他們以 1～5 分評估重要性。</p>
+<table>
+<thead><tr><th>評分</th><th>代表意義</th></tr></thead>
+<tbody><tr><td>1 分</td><td>非常不重要</td></tr><tr><td>2 分</td><td>不重要</td></tr><tr><td>3 分</td><td>普通</td></tr><tr><td>4 分</td><td>重要</td></tr><tr><td>5 分</td><td>非常重要</td></tr></tbody>
+</table>
+<div class="quote" style="margin-top:16px">「根據第一輪專家意見摘要，請您評估下列能力的重要性。若您的評分與群體分布差異較大，也請簡述原因。」</div>
+<div class="footer"><span>德爾菲法｜第二輪</span><span>09</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">09｜示範統計</div><h2>如何呈現第二輪結果？</h2>
+<p>以下是假設 15 位專家評分後的教學數據，以平均數呈現各項目的重要性。</p>
+<div style="margin-top:20px">
+<div class="barwrap"><span>電池系統與安全</span><div class="bar"><i style="width:94%"></i></div><strong>4.7</strong></div>
+<div class="barwrap"><span>軟體與資料能力</span><div class="bar"><i style="width:90%"></i></div><strong>4.5</strong></div>
+<div class="barwrap"><span>跨系統整合</span><div class="bar"><i style="width:86%"></i></div><strong>4.3</strong></div>
+<div class="barwrap"><span>協作與專案能力</span><div class="bar"><i style="width:78%"></i></div><strong>3.9</strong></div>
+</div>
+<div class="callout">平均數高，代表整體評分偏高；但<strong>平均數本身不等於共識</strong>。還要看評分分散程度，例如四分位距、標準差或一致性指標。</div>
+<div class="small">示例數據僅用於說明圖表讀法，非實際研究結果。</div>
+<div class="footer"><span>德爾菲法｜統計呈現</span><span>10</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">10｜共識判斷</div><h2>怎樣才算「達成共識」？</h2>
+<p>德爾菲法沒有一個適用所有研究的唯一門檻。研究者必須在分析前，說明採用哪些指標與停止規則。</p>
+<div class="grid">
+<div class="card"><h3>平均數／中位數</h3><p>觀察專家整體評分是否偏高或偏低。</p></div>
+<div class="card"><h3>四分位距（IQR）</h3><p>觀察中間 50% 評分的分散程度；數值越小，通常代表意見越集中。</p></div>
+<div class="card"><h3>標準差</h3><p>觀察評分離平均數的距離，越小通常代表分數較集中。</p></div>
+<div class="card"><h3>前後輪穩定性</h3><p>比較不同輪次的結果，確認意見是否已趨於穩定。</p></div>
+</div>
+<div class="callout"><strong>教學示例停止規則：</strong>中位數至少 4 分、IQR 不大於 1，且下一輪結果沒有明顯變動。這只是可選的研究設計，不是通用標準。</div>
+<div class="footer"><span>德爾菲法｜共識判斷</span><span>11</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">11｜第三輪與結論</div><h2>第三輪：處理仍有分歧的項目</h2>
+<p>假設「協作與專案能力」的評分分散較大，研究者可以提供匿名理由摘要，請專家再次評估。</p>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h3>支持者的理由</h3><p>跨部門合作會影響產品開發效率，因此不可或缺。</p></div>
+<div class="card"><h3>保留者的理由</h3><p>技術專業才是核心，協作能力的重要性可能因職務不同而異。</p></div>
+</div>
+<div class="callout">最後可能得到兩種結果：一是意見逐漸收斂；二是仍保留分歧，研究者如實呈現，而不是強迫所有人同意。</div>
+<p style="margin-top:18px"><strong>案例結論：</strong>研究團隊可將高共識項目作為人才培訓優先方向，同時保留不同職務對能力需求的差異。</p>
+<div class="footer"><span>德爾菲法｜第三輪與結論</span><span>12</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">12｜優點與限制</div><h2>德爾菲法的優缺點</h2>
+<div class="grid">
+<div class="card" style="border-top:5px solid var(--teal)"><h3>優點</h3><p>• 可整合不同專家的知識<br>• 匿名降低權威或人際壓力<br>• 適合探索新興、複雜議題<br>• 可透過多輪回饋修正判斷</p></div>
+<div class="card" style="border-top:5px solid var(--gold)"><h3>限制</h3><p>• 需要時間，可能流失受訪者<br>• 專家選取會影響結果<br>• 問卷設計與研究者整理可能帶入偏差<br>• 達成共識不代表答案一定正確</p></div>
+</div>
+<div class="callout"><strong>最重要的提醒：</strong>德爾菲法得到的是「特定專家群體在特定程序下形成的判斷」，不能直接當成客觀事實或全體民眾的意見。</div>
+<div class="footer"><span>德爾菲法｜優缺點</span><span>13</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">13｜課堂練習</div><h2>換你設計一個德爾菲研究</h2>
+<p>情境：某大學想調整未來三年的通識課程，但不確定學生最需要哪些能力。</p>
+<div class="card" style="margin:15px 0">
+<h3>請小組討論</h3>
+<p>1. 你會邀請哪些專家？為什麼？<br>2. 第一輪問卷會問什麼開放式問題？<br>3. 第二輪要如何讓專家評估第一輪整理出的項目？<br>4. 你會用什麼條件判斷是否達成共識？</p>
+</div>
+<div class="callout">延伸思考：如果專家意見一直無法收斂，研究者應該繼續問下去、停止調查，還是保留不同意見？請說明理由。</div>
+<div class="footer"><span>德爾菲法｜課堂活動</span><span>14</span></div>
+</section>
+
+<section class="slide">
+<div class="kicker">14｜重點整理</div><h2>用五句話記住德爾菲法</h2>
+<div class="card" style="margin-bottom:12px"><p><span class="highlight">1.</span> 先設定清楚的研究問題。</p><p><span class="highlight">2.</span> 邀請具相關專業的專家參與。</p><p><span class="highlight">3.</span> 透過匿名問卷蒐集意見。</p><p><span class="highlight">4.</span> 每輪整理結果並回饋給專家，再請他們重新評估。</p><p><span class="highlight">5.</span> 依事先設定的共識與停止標準結束，並誠實呈現分歧。</p></div>
+<p class="lead" style="font-size:23px">德爾菲法的核心，不是讓所有人說出同一個答案，而是讓判斷過程更有系統、更透明。</p>
+<div class="footer"><span>德爾菲法｜課程結束</span><span>15</span></div>
+</section>
+</div>
+<div class="controls">
+<button class="secondary" id="prev">上一頁</button>
+<span id="count">1 / 15</span>
+<button id="next">下一頁</button>
+<button class="secondary" id="full">全螢幕</button>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];let index=0;
+function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===index));document.getElementById('count').textContent=(index+1)+' / '+slides.length;document.getElementById('prev').disabled=index===0;document.getElementById('next').disabled=index===slides.length-1;document.getElementById('progress').style.width=((index+1)/slides.length*100)+'%'}
+document.getElementById('prev').onclick=()=>show(index-1);document.getElementById('next').onclick=()=>show(index+1);
+document.getElementById('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(index+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(index-1)}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1);if(e.key.toLowerCase()==='f')document.getElementById('full').click()});
+let touchX=0;document.addEventListener('touchstart',e=>touchX=e.changedTouches[0].screenX,{passive:true});document.addEventListener('touchend',e=>{let dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>70)show(index+(dx<0?1:-1))},{passive:true});
+show(0);
+</script>
+</body></html>
