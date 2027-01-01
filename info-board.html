@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="icon" href="data:," />
+<title>資訊看板</title>
+<style>
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+    color: #17303a; overflow: hidden; position: relative;
+    background: #bcd6dd;
+    background: -webkit-linear-gradient(top, #8fb8c9 0%, #c3d9dc 42%, #e8e4d2 78%, #d9d3ba 100%);
+    background: linear-gradient(to bottom, #8fb8c9 0%, #c3d9dc 42%, #e8e4d2 78%, #d9d3ba 100%);
+  }
+  #mountains { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; z-index: 0; }
+  #wrap { position: relative; z-index: 1; height: 100%; padding: 1.6vh 1.6vw 0 1.6vw; }
+
+  /* 上半：大時鐘 */
+  #top { height: 23vh; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: flex-start; align-items: flex-start; }
+  #clock { font-size: 15vh; line-height: 1; font-weight: 700; letter-spacing: 0.01em; color: #10262f; text-shadow: 0 1px 0 rgba(255,255,255,0.55); font-variant-numeric: tabular-nums; }
+  #clock .sec { font-size: 6vh; font-weight: 600; color: #33565f; }
+  #dateline { font-size: 3.4vh; margin-top: 1vh; font-weight: 600; color: #24434e; }
+  #dateline .lunar { color: #7a4a21; }
+  #topright { text-align: right; font-size: 2.2vh; color: #24434e; padding-top: 1.2vh; }
+  #topright .big { font-size: 3vh; font-weight: 700; }
+  #refreshBtn {
+    margin-top: 1.2vh; font-size: 2.4vh; font-family: inherit; font-weight: 700;
+    padding: 1vh 2.2vw; min-height: 44px; border: 0; border-radius: 999px;
+    background: rgba(16,38,47,0.85); color: #fff; cursor: pointer; -webkit-appearance: none;
+  }
+
+  /* 中段 */
+  #main { height: 65vh; display: -webkit-flex; display: flex; }
+  .panel {
+    background: rgba(255,255,255,0.82); border-radius: 18px;
+    -webkit-box-shadow: 0 6px 24px rgba(16,38,47,0.18); box-shadow: 0 6px 24px rgba(16,38,47,0.18);
+    padding: 1.6vh 1.4vw;
+  }
+  #stocks { width: 67%; margin-right: 1.2vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #side { width: 33%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  #side .panel { margin-bottom: 1.4vh; }
+  #side .panel:last-child { margin-bottom: 0; -webkit-flex: 1; flex: 1; }
+
+  .panelhead { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 1vh; }
+  .panelhead h2 { font-size: 3.2vh; }
+  .gbtn {
+    font-family: inherit; font-size: 2.3vh; font-weight: 700; min-height: 44px;
+    padding: 0.7vh 1.4vw; margin-left: 0.6vw; border-radius: 999px; cursor: pointer;
+    border: 2px solid #33565f; background: transparent; color: #33565f; -webkit-appearance: none;
+  }
+  .gbtn.on { background: #17303a; color: #fff; border-color: #17303a; }
+  #stockCols { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; overflow: hidden; }
+  .scol { width: 50%; }
+  .scol:first-child { padding-right: 1.8vw; border-right: 1px solid rgba(23,48,58,0.14); }
+  .scol:last-child { padding-left: 1.8vw; }
+  .srow {
+    display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline;
+    padding: 0.32vh 0; border-bottom: 1px dotted rgba(23,48,58,0.12); font-size: 2.05vh; line-height: 1.3; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .srow .nm { width: 37%; font-weight: 700; overflow: hidden; text-overflow: ellipsis; padding-right: 0.4vw; }
+  .srow .nm small { font-weight: 400; color: #6b7f86; font-size: 1.7vh; margin-left: 0.3vw; }
+  .srow .pr { width: 25%; text-align: right; font-weight: 700; overflow: hidden; padding-right: 0.4vw; }
+  .srow .ch { width: 38%; text-align: right; font-size: 1.95vh; overflow: hidden; }
+  .up { color: #c0271b; } .down { color: #0d7a3e; } .flat { color: #5a6d73; }
+  .nodata { color: #8a9aa0; font-size: 2.1vh; }
+  #stockNote { font-size: 2vh; color: #5a6d73; margin-top: 0.9vh; line-height: 1.35; }
+
+  /* 右邊 */
+  #weather .temp { font-size: 8.5vh; font-weight: 700; line-height: 1; white-space: nowrap; }
+  #weather .cond { font-size: 3.4vh; font-weight: 700; margin-left: 1vw; }
+  #weather .sub { font-size: 2.5vh; color: #33565f; margin-top: 0.8vh; line-height: 1.4; }
+  .city { font-size: 2.6vh; font-weight: 700; color: #33565f; }
+  #week { display: -webkit-flex; display: flex; margin-top: 0.6vh; }
+  .day { -webkit-flex: 1; flex: 1; text-align: center; padding: 0.8vh 0; border-radius: 12px; }
+  .day .wd { font-size: 2.2vh; color: #5a6d73; }
+  .day .dd { font-size: 3.6vh; font-weight: 700; line-height: 1.15; }
+  .day.today { background: #17303a; color: #fff; }
+  .day.today .wd { color: #bcd6dd; }
+  .day.trip { background: rgba(192,39,27,0.14); }
+  .day .tag { font-size: 1.8vh; color: #c0271b; font-weight: 700; min-height: 2.2vh; }
+  #tripCard .route { font-size: 3.4vh; font-weight: 700; }
+  #tripCard .count { font-size: 4.6vh; font-weight: 700; color: #c0271b; margin-top: 0.4vh; }
+  #tripCard .sub { font-size: 2.4vh; color: #33565f; margin-top: 0.4vh; line-height: 1.4; }
+
+  /* 底部跑馬燈 */
+  #tickerbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 6.4vh; z-index: 2;
+    background: rgba(16,38,47,0.92); color: #fff; overflow: hidden;
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #tickerLabel { font-size: 2.4vh; font-weight: 700; padding: 0 1.4vw; white-space: nowrap; color: #ffd98a; }
+  #tickerView { -webkit-flex: 1; flex: 1; overflow: hidden; height: 100%; position: relative; }
+  #tickerText { position: absolute; left: 0; top: 50%; margin-top: -1.7vh; font-size: 2.7vh; line-height: 3.4vh; white-space: nowrap; will-change: transform; }
+
+  /* 直式／窄螢幕：上下排、可捲動 */
+  @media (orientation: portrait), (max-width: 760px) {
+    body { overflow: auto; }
+    #wrap { height: auto; padding-bottom: 9vh; }
+    #top { height: auto; }
+    #clock { font-size: 17vw; } #clock .sec { font-size: 7vw; }
+    #dateline { font-size: 5vw; }
+    #main { height: auto; -webkit-flex-direction: column; flex-direction: column; }
+    #stocks, #side { width: 100%; margin-right: 0; }
+    #side { margin-top: 1.4vh; }
+    #stockCols { -webkit-flex-direction: column; flex-direction: column; }
+    .scol { width: 100%; }
+    .scol:first-child { padding-right: 0; border-right: 0; }
+    .scol:last-child { padding-left: 0; }
+    .srow { font-size: 4.6vw; } .srow .ch { font-size: 4.2vw; }
+    .panelhead h2 { font-size: 5.6vw; } .gbtn { font-size: 4vw; }
+    #weather .temp { font-size: 15vw; } #weather .cond { font-size: 6vw; }
+    #weather .sub, #tripCard .sub { font-size: 4.4vw; }
+    .day .dd { font-size: 6vw; } .day .wd { font-size: 3.8vw; }
+    #tripCard .route { font-size: 6vw; } #tripCard .count { font-size: 8vw; }
+    #tickerbar { position: fixed; height: 52px; }
+    #tickerText { font-size: 17px; line-height: 24px; margin-top: -12px; }
+    #tickerLabel { font-size: 15px; }
+    #topright { font-size: 3.6vw; } #topright .big { font-size: 4.6vw; }
+    #refreshBtn { font-size: 4vw; }
+    #stockNote { font-size: 3.6vw; }
+  }
+</style>
+</head>
+<body>
+<svg id="mountains" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,300 L140,170 L260,250 L400,120 L540,240 L660,150 L800,260 L930,140 L1060,240 L1200,180 L1200,420 L0,420 Z" fill="rgba(70,110,120,0.35)"/>
+  <path d="M0,350 L180,240 L330,320 L480,210 L640,330 L790,230 L950,330 L1080,260 L1200,320 L1200,420 L0,420 Z" fill="rgba(43,79,88,0.45)"/>
+  <path d="M0,400 L220,320 L430,385 L650,305 L870,390 L1040,330 L1200,385 L1200,420 L0,420 Z" fill="rgba(24,52,60,0.55)"/>
+</svg>
+
+<div id="wrap">
+  <div id="top">
+    <div>
+      <div id="clock">--:--<span class="sec">:--</span></div>
+      <div id="dateline">載入中…</div>
+    </div>
+    <div id="topright">
+      <div class="big">資訊看板</div>
+      <div id="lastUpdate">尚未更新</div>
+      <button id="refreshBtn" type="button">立即更新</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <section class="panel" id="stocks">
+      <div class="panelhead">
+        <h2>市場行情</h2>
+        <div>
+          <button class="gbtn" id="btnG1" type="button">群組一</button><button class="gbtn" id="btnG2" type="button">群組二</button><button class="gbtn on" id="btnAuto" type="button">自動輪播</button>
+        </div>
+      </div>
+      <div id="stockCols"><div class="scol" id="colA"></div><div class="scol" id="colB"></div></div>
+      <div id="stockNote">前一交易日收盤 2026/12/31・非即時</div>
+    </section>
+
+    <div id="side">
+      <section class="panel" id="weather">
+        <div class="city">桃園市天氣</div>
+        <div><span class="temp" id="wTemp">--°</span><span class="cond" id="wCond">載入中</span></div>
+        <div class="sub" id="wSub">抓不到天氣時會顯示暫無資料</div>
+      </section>
+      <section class="panel" id="cal">
+        <div class="city" id="calTitle">一週行事曆</div>
+        <div id="week"></div>
+      </section>
+      <section class="panel" id="tripCard">
+        <div class="route">蘇州 – 杭州行程</div>
+        <div class="count" id="tripCount">計算中…</div>
+        <div class="sub">2027/1/18 – 1/22・上海進、杭州出<br/>1/18 虹橋→蘇州高鐵／1/20 蘇州→杭州東</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="tickerbar">
+  <div id="tickerLabel">財經快訊</div>
+  <div id="tickerView"><div id="tickerText">快訊載入中…</div></div>
+</div>
+
+<script>
+/* ES5：相容舊 iPad Safari。單一檔案、無外部檔案依賴；離線時時鐘/行事曆/倒數照常，
+   行情顯示內建的前一交易日收盤快照（標明日期、非即時），抓到更新資料就換新。 */
+(function () {
+  "use strict";
+
+  /* ---------- 自選股（代號與上市/上櫃已逐檔查證） ---------- */
+  /* [名稱, 代號, 市場 tse上市 otc上櫃 futures期貨] */
+  var GROUP1 = [
+    ["加權指數","t00","tse"],["華通","2313","tse"],["群創","3481","tse"],["創威","6530","otc"],
+    ["緯創","3231","tse"],["太欣","5302","otc"],["富世達","6805","tse"],["聯策","6658","tse"],
+    ["富采","3714","tse"],["聯合再生","3576","tse"],["全新","2455","tse"],["光洋科","1785","otc"],
+    ["漢翔","2634","tse"],["全球傳動","4540","tse"],["金居","8358","otc"],["環宇-KY","4991","otc"],
+    ["友達","2409","tse"],["元大台灣50","0050","tse"],["穩懋","3105","otc"],["昇達科","3491","otc"]
+  ];
+  var GROUP2 = [
+    ["台指近","","futures"],["鴻海","2317","tse"],["台積電","2330","tse"],["台達電","2308","tse"],
+    ["和桐","1714","tse"],["友訊","2332","tse"],["富喬","1815","otc"],["希華","2484","tse"],
+    ["國巨","2327","tse"],["華邦電","2344","tse"],["力積電","6770","tse"],["南亞科","2408","tse"],
+    ["旺宏","2337","tse"],["廣達","2382","tse"],["英業達","2356","tse"],["金像電","2368","tse"],
+    ["欣興","3037","tse"],["仁寶","2324","tse"],["聯發科","2454","tse"],["大立光","3008","tse"],
+    ["川湖","2059","tse"],["景碩","3189","tse"],["台光電","2383","tse"],["技嘉","2376","tse"],
+    ["加權指數","t00","tse"]
+  ];
+  var GROUPS = [GROUP1, GROUP2];
+
+  /* ---------- 內建保底：2026/12/31 前一交易日收盤快照 ----------
+     抓不到即時或更新資料時就顯示這份（離線開啟也看得到），畫面標明日期、非即時；
+     瀏覽器端抓到較新的資料時逐檔換新並改標資料日期。代號: [收盤價, 漲跌] */
+  var SNAPSHOT_DATE = "2026/12/31";
+  var SNAPSHOT = {
+    "t00":[38835.27,-240.64],"2313":[183,-3],"3481":[30.05,-0.85],"6530":[65.8,-0.1],
+    "3231":[150.5,1],"5302":[7.6,-0.1],"6805":[1325,0],"6658":[145.5,3.5],
+    "3714":[69.8,-0.8],"3576":[14.3,0.05],"2455":[275,-8],"1785":[81,0],
+    "2634":[60.9,4.8],"4540":[81.1,7.3],"8358":[237,1.5],"4991":[236,-2],
+    "2409":[21.2,-0.3],"0050":[90.9,-0.6],"3105":[562,-4],"3491":[1530,40],
+    "2317":[224.5,-1],"2330":[2150,-25],"2308":[1115,25],"1714":[12.25,0.15],
+    "2332":[20.15,0.15],"1815":[86.2,-1.6],"2484":[49.2,-0.2],"2327":[334,-4.5],
+    "2344":[98,-3.5],"6770":[47.75,-0.15],"2408":[272.5,-11],"2337":[60.5,-0.8],
+    "2382":[283.5,-5.5],"2356":[40.65,-0.4],"2368":[619,-3],"3037":[627,-4],
+    "2324":[26.2,-0.25],"2454":[3740,20],"3008":[4355,145],"2059":[6200,-50],
+    "3189":[393.5,-2],"2383":[3370,-45],"2376":[255,-4]
+  };
+  var quotes = {};        /* code -> {price, change, date, src} */
+  (function () {
+    var code;
+    for (code in SNAPSHOT) {
+      if (SNAPSHOT.hasOwnProperty(code)) {
+        quotes[code] = { price: SNAPSHOT[code][0], change: SNAPSHOT[code][1],
+          date: SNAPSHOT_DATE, src: "snapshot" };
+      }
+    }
+  })();
+  var quoteMode = "snapshot"; /* snapshot=內建前一交易日收盤 / close=抓到的最近收盤 / mis=即時 */
+  var quoteDate = SNAPSHOT_DATE; /* 資料日期字串 */
+  var currentGroup = 0;
+  var autoRotate = true;
+  var rotateTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  /* ---------- 台北時間（UTC+8，無日光節約） ---------- */
+  function taipeiNow() {
+    var now = new Date();
+    return new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+  }
+
+  /* ---------- 農曆：內建 2025/12–2030 農曆月初一對照（2027/2/6、2030/2/3 正月初一已依台灣曆校正） ---------- */
+  var LUNAR_STARTS = "20251220:冬月,20260119:臘月,20260217:正月,20260319:二月,20260417:三月,20260517:四月,20260615:五月,20260714:六月,20260813:七月,20260911:八月,20261010:九月,20261109:十月,20261209:冬月,20270108:臘月,20270206:正月,20270308:二月,20270407:三月,20270506:四月,20270605:五月,20270704:六月,20270802:七月,20270901:八月,20270930:九月,20271029:十月,20271128:冬月,20271228:臘月,20280126:正月,20280225:二月,20280326:三月,20280425:四月,20280524:五月,20280623:閏五月,20280722:六月,20280820:七月,20280919:八月,20281018:九月,20281116:十月,20281216:冬月,20290115:臘月,20290213:正月,20290315:二月,20290414:三月,20290513:四月,20290612:五月,20290711:六月,20290810:七月,20290908:八月,20291008:九月,20291106:十月,20291205:冬月,20300104:臘月,20300203:正月,20300304:二月,20300403:三月,20300502:四月,20300601:五月,20300701:六月,20300730:七月,20300829:八月,20300927:九月,20301027:十月,20301125:冬月,20301225:臘月".split(",");
+  var LUNAR_DAYS = ["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+  function lunarText(d) {
+    var key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    var found = null, i, parts, startKey;
+    for (i = 0; i < LUNAR_STARTS.length; i++) {
+      parts = LUNAR_STARTS[i].split(":");
+      startKey = parseInt(parts[0], 10);
+      if (startKey <= key) { found = parts; } else { break; }
+    }
+    if (!found) { return ""; }
+    var sy = parseInt(found[0].substring(0, 4), 10);
+    var sm = parseInt(found[0].substring(4, 6), 10) - 1;
+    var sd = parseInt(found[0].substring(6, 8), 10);
+    var diff = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(sy, sm, sd)) / 86400000);
+    if (diff < 0 || diff > 29) { return ""; }
+    var month = found[1];
+    if (month === "冬月") { month = "十一月"; }
+    if (month === "臘月") { month = "十二月"; }
+    return "農曆" + month + LUNAR_DAYS[diff];
+  }
+
+  /* ---------- 時鐘 / 日期 / 行事曆 / 倒數 ---------- */
+  var WEEK = ["日","一","二","三","四","五","六"];
+  function tickClock() {
+    var d = taipeiNow();
+    $("clock").innerHTML = pad(d.getHours()) + ":" + pad(d.getMinutes()) +
+      '<span class="sec">:' + pad(d.getSeconds()) + "</span>";
+    var lunar = lunarText(d);
+    $("dateline").innerHTML = d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() +
+      " 日　星期" + WEEK[d.getDay()] + (lunar ? '　<span class="lunar">' + lunar + "</span>" : "");
+  }
+  function renderWeek() {
+    var d = taipeiNow();
+    var base = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var tripStart = Date.UTC(2027, 0, 18), tripEnd = Date.UTC(2027, 0, 22);
+    var html = "", i, day, utc;
+    $("calTitle").innerHTML = "一週行事曆（" + (base.getMonth() + 1) + " 月）";
+    for (i = 0; i < 7; i++) {
+      day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      utc = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+      var cls = "day" + (i === 0 ? " today" : "") + (utc >= tripStart && utc <= tripEnd ? " trip" : "");
+      var tag = (utc >= tripStart && utc <= tripEnd) ? "蘇杭" : "";
+      html += '<div class="' + cls + '"><div class="wd">週' + WEEK[day.getDay()] + '</div>' +
+        '<div class="dd">' + day.getDate() + '</div><div class="tag">' + tag + "</div></div>";
+    }
+    $("week").innerHTML = html;
+    var todayUtc = Date.UTC(base.getFullYear(), base.getMonth(), base.getDate());
+    var diff = Math.round((tripStart - todayUtc) / 86400000);
+    if (diff > 0) { $("tripCount").innerHTML = "倒數 " + diff + " 天"; }
+    else if (todayUtc <= tripEnd) { $("tripCount").innerHTML = "行程進行中"; }
+    else { $("tripCount").innerHTML = "行程已結束"; }
+  }
+
+  /* ---------- XHR（ES5，不用 fetch） ---------- */
+  function getJSON(url, timeoutMs, ok, fail) {
+    var xhr = new XMLHttpRequest();
+    var done = false;
+    xhr.open("GET", url, true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || done) { return; }
+      done = true;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { ok(JSON.parse(xhr.responseText)); }
+        catch (e) { if (fail) { fail(); } }
+      } else if (fail) { fail(); }
+    };
+    xhr.onerror = function () { if (!done) { done = true; if (fail) { fail(); } } };
+    setTimeout(function () {
+      if (!done) { done = true; try { xhr.abort(); } catch (e) {} if (fail) { fail(); } }
+    }, timeoutMs);
+    try { xhr.send(); } catch (e) { if (!done) { done = true; if (fail) { fail(); } } }
+  }
+
+  /* ---------- 行情渲染 ---------- */
+  function fmtPrice(p) {
+    if (p === null || p === undefined || isNaN(p)) { return "—"; }
+    var s;
+    if (p >= 1000) { s = p.toFixed(2).replace(/\.?0+$/, ""); }
+    else if (p >= 100) { s = p.toFixed(2).replace(/0$/, ""); }
+    else { s = p.toFixed(2); }
+    var parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+  function rowHTML(item) {
+    var name = item[0], code = item[1], market = item[2];
+    var label = name + (code && code !== "t00" ? "<small>" + code + "</small>" : "");
+    if (market === "futures") {
+      return '<div class="srow"><span class="nm">' + label + '</span><span class="pr nodata">暫無資料</span><span class="ch nodata">期貨未接</span></div>';
+    }
+    var q = quotes[code];
+    if (!q || q.price === null || isNaN(q.price)) {
+      return '<div class="srow"><span class="nm">' + label + '</span><span class="pr nodata">暫無資料</span><span class="ch nodata">—</span></div>';
+    }
+    var ch = q.change, cls = "flat", arrow = "—";
+    if (ch > 0) { cls = "up"; arrow = "▲"; } else if (ch < 0) { cls = "down"; arrow = "▼"; }
+    var prev = q.price - ch;
+    var pct = prev !== 0 ? (ch / prev * 100) : 0;
+    var chText = (ch > 0 ? "+" : "") + fmtPrice(ch) + " (" + (pct > 0 ? "+" : "") + pct.toFixed(1) + "%)";
+    return '<div class="srow"><span class="nm">' + label + '</span><span class="pr ' + cls + '">' +
+      fmtPrice(q.price) + '</span><span class="ch ' + cls + '">' + arrow + chText + "</span></div>";
+  }
+  function renderStocks() {
+    var list = GROUPS[currentGroup];
+    var half = Math.ceil(list.length / 2);
+    var a = "", b = "", i;
+    for (i = 0; i < list.length; i++) {
+      if (i < half) { a += rowHTML(list[i]); } else { b += rowHTML(list[i]); }
+    }
+    $("colA").innerHTML = a;
+    $("colB").innerHTML = b;
+    $("btnG1").className = "gbtn" + (!autoRotate && currentGroup === 0 ? " on" : "");
+    $("btnG2").className = "gbtn" + (!autoRotate && currentGroup === 1 ? " on" : "");
+    $("btnAuto").className = "gbtn" + (autoRotate ? " on" : "");
+    var note;
+    if (quoteMode === "mis") {
+      note = "證交所即時報價（可能延遲）・資料時間 " + esc(quoteDate) + "・台指近為期貨、未接報價源";
+    } else {
+      /* 收盤資料：一律標明是哪一天的最後資料、非即時，不留空白 */
+      var today = taipeiNow();
+      var todayStr = today.getFullYear() + "/" + pad(today.getMonth() + 1) + "/" + pad(today.getDate());
+      note = (quoteDate === todayStr ? "今日收盤 " : "前一交易日收盤 ") + esc(quoteDate) + "・非即時";
+      /* 部分標的還沒抓到更新資料、仍是內建快照時要講明 */
+      var code;
+      for (code in quotes) {
+        if (quotes.hasOwnProperty(code) && quotes[code].src === "snapshot" &&
+            quotes[code].date < quoteDate) {
+          note += "・部分標的仍為 " + SNAPSHOT_DATE + " 收盤";
+          break;
+        }
+      }
+      note += "・台指近為期貨、未接報價源";
+    }
+    $("stockNote").innerHTML = note;
+  }
+  function setGroup(g, auto) {
+    currentGroup = g; autoRotate = auto;
+    renderStocks();
+    if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+    if (autoRotate) {
+      rotateTimer = setInterval(function () {
+        currentGroup = currentGroup === 0 ? 1 : 0;
+        renderStocks();
+      }, 15000);
+    }
+  }
+
+  /* ---------- 行情抓取：即時嘗試 + 最近收盤更新，抓不到就留內建前一交易日收盤快照 ---------- */
+  function rocToDate(s) { /* 1151231 -> 2026/12/31；20261231 -> 2026/12/31 */
+    s = String(s || "");
+    if (s.length === 8) {
+      return s.substring(0, 4) + "/" + s.substring(4, 6) + "/" + s.substring(6, 8);
+    }
+    if (s.length < 7) { return ""; }
+    return (parseInt(s.substring(0, 3), 10) + 1911) + "/" + s.substring(3, 5) + "/" + s.substring(5, 7);
+  }
+  function applyMIS(data) {
+    if (!data || !data.msgArray || !data.msgArray.length) { return false; }
+    var got = 0, i, m, price, prev, dstr = "", tstr = "";
+    for (i = 0; i < data.msgArray.length; i++) {
+      m = data.msgArray[i];
+      if (!m || !m.c) { continue; }
+      price = parseFloat(m.z); prev = parseFloat(m.y);
+      if (isNaN(price) || isNaN(prev)) { continue; }
+      var md = m.d ? m.d.substring(0, 4) + "/" + m.d.substring(4, 6) + "/" + m.d.substring(6, 8) : "";
+      var old = quotes[m.c];
+      if (md && old && old.date && md < old.date) { continue; } /* 比現有資料舊，不覆蓋 */
+      quotes[m.c] = { price: price, change: price - prev,
+        date: md || (old ? old.date : ""), src: "mis" };
+      got++;
+      if (md && md >= dstr) { dstr = md; tstr = m.t ? m.t.substring(0, 5) : ""; }
+    }
+    if (got > 0) {
+      var today = taipeiNow();
+      var todayStr = today.getFullYear() + "/" + pad(today.getMonth() + 1) + "/" + pad(today.getDate());
+      if (dstr && dstr < todayStr) {
+        /* 休市日抓到的是前一交易日最後資料，標收盤、非即時，不冒充即時 */
+        quoteMode = "close"; quoteDate = dstr;
+      } else {
+        quoteMode = "mis";
+        quoteDate = (dstr || todayStr) + (tstr ? " " + tstr : "");
+      }
+      renderStocks(); return true;
+    }
+    return false;
+  }
+  function fetchMIS() {
+    var codes = [], seen = {}, i, j, item, key;
+    for (i = 0; i < GROUPS.length; i++) {
+      for (j = 0; j < GROUPS[i].length; j++) {
+        item = GROUPS[i][j];
+        if (item[2] === "futures") { continue; }
+        key = item[2] + "_" + item[1] + ".tw";
+        if (!seen[key]) { seen[key] = 1; codes.push(key); }
+      }
+    }
+    var target = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=" +
+      codes.join("|") + "&json=1&delay=0";
+    /* 1) 直接抓（多數瀏覽器會被跨網域擋下，擋下就走保底） */
+    getJSON(target, 8000, applyMIS, null);
+  }
+  function fetchClose() {
+    /* 證交所 OpenAPI：允許跨網域（實測 Access-Control-Allow-Origin: *），上市最近收盤。
+       抓到的日期不比現有資料舊才覆蓋內建快照，並改標資料日期。 */
+    getJSON("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", 20000, function (rows) {
+      if (!rows || !rows.length || quoteMode === "mis") { return; }
+      var i, r, dstr = "";
+      for (i = 0; i < rows.length; i++) {
+        r = rows[i];
+        if (!r) { continue; }
+        if (r.Date) { dstr = rocToDate(r.Date); }
+        if (r.Code) {
+          var price = parseFloat(r.ClosingPrice), ch = parseFloat(r.Change);
+          var old = quotes[r.Code];
+          if (!isNaN(price) && !isNaN(ch) && (!old || !dstr || dstr >= old.date)) {
+            quotes[r.Code] = { price: price, change: ch,
+              date: dstr || (old ? old.date : ""), src: "close" };
+          }
+        }
+      }
+      if (dstr && dstr > quoteDate) { quoteDate = dstr; }
+      if (dstr) { quoteMode = "close"; }
+      renderStocks();
+    }, null);
+    getJSON("https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX", 20000, function (rows) {
+      if (!rows || quoteMode === "mis") { return; }
+      var i, r;
+      for (i = 0; i < rows.length; i++) {
+        r = rows[i];
+        if (r && r["指數"] === "發行量加權股價指數") {
+          var dstr = r["日期"] ? rocToDate(r["日期"]) : "";
+          var old = quotes["t00"];
+          if (dstr && old && dstr < old.date) { return; }
+          var price = parseFloat(String(r["收盤指數"]).replace(/,/g, ""));
+          var pts = parseFloat(String(r["漲跌點數"]).replace(/,/g, ""));
+          if (r["漲跌"] === "-") { pts = -pts; }
+          if (!isNaN(price) && !isNaN(pts)) {
+            quotes["t00"] = { price: price, change: pts,
+              date: dstr || (old ? old.date : ""), src: "close" };
+          }
+          if (dstr && dstr > quoteDate) { quoteDate = dstr; }
+          if (dstr) { quoteMode = "close"; }
+          renderStocks();
+        }
+      }
+    }, null);
+    /* 櫃買中心 OpenAPI：未開放跨網域，直接抓多半被擋；抓不到就留內建快照的上櫃收盤
+       （不經第三方轉送，避免自選清單外送） */
+    var tpex = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes";
+    function applyTPEx(rows) {
+      if (!rows || !rows.length || quoteMode === "mis") { return; }
+      var i, r, got = 0, dstr = "";
+      for (i = 0; i < rows.length; i++) {
+        r = rows[i];
+        if (!r) { continue; }
+        if (r.Date) { dstr = rocToDate(r.Date); }
+        if (r.SecuritiesCompanyCode) {
+          var price = parseFloat(r.Close), ch = parseFloat(r.Change);
+          var old = quotes[r.SecuritiesCompanyCode];
+          if (!isNaN(price) && !isNaN(ch) && (!old || !dstr || dstr >= old.date)) {
+            quotes[r.SecuritiesCompanyCode] = { price: price, change: ch,
+              date: dstr || (old ? old.date : quoteDate), src: "close" };
+            got++;
+          }
+        }
+      }
+      if (got > 0) {
+        if (dstr && dstr > quoteDate) { quoteDate = dstr; }
+        if (dstr) { quoteMode = "close"; }
+        renderStocks();
+      }
+    }
+    getJSON(tpex, 10000, applyTPEx, null);
+  }
+
+  /* ---------- 天氣：Open-Meteo（允許跨網域）桃園 ---------- */
+  var WCODE = {0:"晴天",1:"晴時多雲",2:"多雲",3:"陰天",45:"霧",48:"霧",51:"毛毛雨",53:"毛毛雨",55:"毛毛雨",
+    61:"小雨",63:"雨",65:"大雨",66:"凍雨",67:"凍雨",71:"小雪",73:"雪",75:"大雪",80:"陣雨",81:"陣雨",
+    82:"大陣雨",95:"雷雨",96:"雷雨",99:"雷雨"};
+  function fetchWeather() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=24.9937&longitude=121.3010" +
+      "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code" +
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&timezone=Asia%2FTaipei&forecast_days=1";
+    getJSON(url, 15000, function (d) {
+      if (!d || !d.current) { weatherFail(); return; }
+      var c = d.current;
+      var temp = Number(c.temperature_2m), feels = Number(c.apparent_temperature), hum = Number(c.relative_humidity_2m);
+      if (!isFinite(temp)) { weatherFail(); return; }
+      $("wTemp").innerHTML = Math.round(temp) + "°";
+      $("wCond").innerHTML = WCODE[c.weather_code] || "—";
+      var sub = "體感 " + (isFinite(feels) ? Math.round(feels) : "—") + "°・濕度 " + (isFinite(hum) ? hum : "—") + "%";
+      if (d.daily && d.daily.temperature_2m_max) {
+        var lo = Number(d.daily.temperature_2m_min[0]), hi = Number(d.daily.temperature_2m_max[0]);
+        var rain = Number(d.daily.precipitation_probability_max[0]);
+        sub += "<br/>今日 " + (isFinite(lo) ? Math.round(lo) : "—") + "° – " +
+          (isFinite(hi) ? Math.round(hi) : "—") + "°・降雨機率 " +
+          (isFinite(rain) ? rain + "%" : "—");
+      }
+      sub += "<br/>來源 Open-Meteo・" + esc(String(c.time).replace("T", " "));
+      $("wSub").innerHTML = sub;
+    }, weatherFail);
+  }
+  function weatherFail() {
+    $("wTemp").innerHTML = "--°";
+    $("wCond").innerHTML = "暫無資料";
+    $("wSub").innerHTML = "目前抓不到天氣（離線或來源受限），每 5 分鐘自動重試";
+  }
+
+  /* ---------- 快訊：公開資訊觀測站重大訊息（證交所 OpenAPI，允許跨網域） ---------- */
+  var tickerX = 0, tickerW = 0;
+  function setTicker(text) {
+    var el = $("tickerText");
+    el.textContent = text;
+    tickerW = el.offsetWidth;
+    tickerX = $("tickerView").offsetWidth;
+  }
+  function fetchNews() {
+    getJSON("https://openapi.twse.com.tw/v1/opendata/t187ap04_L", 20000, function (rows) {
+      if (!rows || !rows.length) { setTicker("暫無快訊"); return; }
+      var watch = {}, i, j;
+      for (i = 0; i < GROUPS.length; i++) {
+        for (j = 0; j < GROUPS[i].length; j++) { watch[GROUPS[i][j][1]] = 1; }
+      }
+      rows.sort(function (a, b) {
+        var ka = String(a["發言日期"] || "") + String(a["發言時間"] || "");
+        var kb = String(b["發言日期"] || "") + String(b["發言時間"] || "");
+        return ka < kb ? 1 : (ka > kb ? -1 : 0);
+      });
+      var mine = [], all = [];
+      for (i = 0; i < rows.length && all.length < 10; i++) {
+        var r = rows[i];
+        var subj = String(r["主旨 "] || r["主旨"] || "").replace(/\s+/g, " ");
+        if (!subj) { continue; }
+        var item = (r["公司名稱"] || "") + "：" + subj;
+        all.push(item);
+        if (watch[r["公司代號"]] && mine.length < 12) { mine.push(item); }
+      }
+      var list = mine.length ? mine : all;
+      if (!list.length) { setTicker("暫無快訊"); return; }
+      setTicker((mine.length ? "自選股重大訊息　" : "重大訊息　") + list.join("　◆　") + "　（公開資訊觀測站）");
+    }, function () { setTicker("暫無快訊（目前抓不到，離線或來源受限）"); });
+  }
+  function tickerStep() {
+    var viewW = $("tickerView").offsetWidth;
+    tickerX -= 2;
+    if (tickerX < -tickerW) { tickerX = viewW; }
+    var el = $("tickerText");
+    el.style.webkitTransform = "translateX(" + tickerX + "px)";
+    el.style.transform = "translateX(" + tickerX + "px)";
+  }
+
+  /* ---------- 更新排程 ---------- */
+  function fetchAll() {
+    var d = taipeiNow();
+    $("lastUpdate").innerHTML = "最後更新 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "（每 5 分鐘自動）";
+    fetchMIS();
+    fetchClose();
+    fetchWeather();
+    fetchNews();
+    renderWeek();
+  }
+
+  $("btnG1").onclick = function () { setGroup(0, false); };
+  $("btnG2").onclick = function () { setGroup(1, false); };
+  $("btnAuto").onclick = function () { setGroup(currentGroup, true); };
+  $("refreshBtn").onclick = function () { fetchAll(); };
+
+  tickClock();
+  setInterval(tickClock, 1000);
+  renderWeek();
+  setGroup(0, true);
+  setTicker("快訊載入中…");
+  setInterval(tickerStep, 30);
+  fetchAll();
+  setInterval(fetchAll, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
